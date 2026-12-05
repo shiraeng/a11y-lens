@@ -1,0 +1,13 @@
+services:
+  a11y-lens:
+    build: .
+    ports:
+      - '4000:4000'
+    environment:
+      # Lets you scan the built-in demo site and sites on your own machine.
+      # Remove this line before deploying publicly (SSRF protection).
+      ALLOW_PRIVATE_URLS: 'true'
+    volumes:
+      - a11y-data:/data
+volumes:
+  a11y-data:

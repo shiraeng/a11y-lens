@@ -1,0 +1,63 @@
+import { useEffect, useRef } from 'react';
+import { api } from '../api';
+import type { Issue, PageResult } from '../types';
+
+interface Props {
+  page: PageResult;
+  issues: Issue[];
+  activeRule: string | null;
+  activeNode: number | null;
+  onSelect: (ruleId: string) => void;
+}
+
+/**
+ * The full-page screenshot with every failing element outlined in its
+ * severity color. Selecting an issue dims the rest and scrolls to it.
+ */
+export function ScreenshotView({ page, issues, activeRule, activeNode, onSelect }: Props) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const W = page.pageWidth ?? 1280;
+  const H = page.pageHeight ?? 800;
+
+  useEffect(() => {
+    const el = scroller.current?.querySelector<HTMLElement>('.box.focus, .box.on');
+    if (el && scroller.current) {
+      const top = el.offsetTop - scroller.current.clientHeight / 3;
+      scroller.current.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }, [activeRule, activeNode, page.url]);
+
+  if (!page.screenshot) return <div className="shot-empty muted">No screenshot for this page.</div>;
+
+  return (
+    <div className="shot" ref={scroller}>
+      <div className="shot-canvas" style={{ aspectRatio: `${W} / ${H}` }}>
+        <img src={api.screenshotUrl(page.screenshot)} alt={`Screenshot of ${page.title}`} />
+        {issues.flatMap((issue) =>
+          issue.nodes.map((node, i) => {
+            if (!node.box) return null;
+            const on = activeRule === issue.ruleId;
+            const focus = on && activeNode === i;
+            const dim = activeRule !== null && !on;
+            return (
+              // Mouse shortcut only: the issue list is the accessible way to reach the same thing.
+              <div
+                key={`${issue.ruleId}-${i}`}
+                aria-hidden="true"
+                title={issue.title}
+                className={`box b-${issue.impact}${on ? ' on' : ''}${focus ? ' focus' : ''}${dim ? ' dim' : ''}`}
+                style={{
+                  left: `${(node.box.x / W) * 100}%`,
+                  top: `${(node.box.y / H) * 100}%`,
+                  width: `${(node.box.width / W) * 100}%`,
+                  height: `${(node.box.height / H) * 100}%`,
+                }}
+                onClick={() => onSelect(issue.ruleId)}
+              />
+            );
+          }),
+        )}
+      </div>
+    </div>
+  );
+}
