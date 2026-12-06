@@ -9,6 +9,7 @@ import { scans, SCREENSHOT_DIR } from './db.js';
 import { enqueueScan, queueStats } from './jobs.js';
 import { assertScannable, BlockedUrlError, normalizeUrl } from './url-guard.js';
 import { badgeSvg, reportPdf } from './report.js';
+import { localizeScan, resolveLang } from './i18n.js';
 import type { ScanDetail, ScanDiff } from './types.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -66,7 +67,9 @@ export function createApp() {
   app.get('/api/scans/:id', (req, res) => {
     const scan = scans.get(req.params.id);
     if (!scan) return res.status(404).json({ error: 'Scan not found.' });
-    res.json({ ...scan, diff: diffWithPrevious(scan) });
+    // Fix texts come back in the requested language: ?lang=he, or the Accept-Language header, else English.
+    const lang = resolveLang(req.query.lang, req.get('accept-language'));
+    res.vary('Accept-Language').json({ ...localizeScan(scan, lang), diff: diffWithPrevious(scan) });
   });
 
   app.delete(

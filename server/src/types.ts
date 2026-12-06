@@ -1,3 +1,5 @@
+export type Lang = 'en' | 'he';
+
 export type Impact = 'critical' | 'serious' | 'moderate' | 'minor';
 
 export const IMPACTS: Impact[] = ['critical', 'serious', 'moderate', 'minor'];

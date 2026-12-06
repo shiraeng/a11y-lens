@@ -66,6 +66,35 @@ export const ISRAEL_RULES: Record<string, RuleMeta> = {
   },
 };
 
+/** Hebrew title and description for each rule above (the fix texts live in fixes.ts). */
+export const ISRAEL_TEXT_HE: Record<string, { title: string; description: string }> = {
+  'il-html-lang-hebrew': {
+    title: 'דף בעברית שלא הוגדר כעברית',
+    description:
+      'רוב הטקסט בדף הוא בעברית, אבל המאפיין lang של אלמנט html מציין שפה אחרת. קוראי מסך בוחרים קול והגייה לפי המאפיין הזה, ולכן טקסט עברי מוקרא עם הגייה אנגלית.',
+  },
+  'il-rtl-direction': {
+    title: 'דף בעברית עם כיווניות משמאל לימין',
+    description:
+      'תוכן הדף בעברית, אבל כיוון המסמך הוא LTR. סימני פיסוק, מספרים וטקסט מעורב עברית-אנגלית מסודרים בסדר שגוי, וסדר הקריאה אינו תואם את הסדר החזותי.',
+  },
+  'il-hebrew-ltr-blocks': {
+    title: 'בלוקים של טקסט עברי מוצגים משמאל לימין',
+    description:
+      'באלמנטים האלה יש טקסט בעברית אבל הם מוצגים עם direction: ltr, בדרך כלל בגלל סגנון שעבר בירושה או dir="ltr" שנכתב ידנית. סימני פיסוק בסוף משפט קופצים לצד הלא נכון, וטקסט מעורב קשה לקריאה.',
+  },
+  'il-accessibility-statement': {
+    title: 'אין קישור להצהרת נגישות',
+    description:
+      'תקנות הנגישות בישראל מחייבות אתרים לפרסם הצהרת נגישות שמתארת את רמת הנגישות של האתר ואת דרכי הפנייה לרכז הנגישות. בדף הזה לא נמצא קישור להצהרה כזו.',
+  },
+  'il-justified-hebrew': {
+    title: 'טקסט עברי מיושר לשני הצדדים',
+    description:
+      'יישור לשני הצדדים יוצר רווחים לא אחידים בין מילים (״נהרות לבנים״), שמקשים על הקריאה של אנשים עם דיסלקציה או ראייה לקויה. בעברית אין נוהג של חלוקת מילים בסוף שורה שירכך את האפקט.',
+  },
+};
+
 /** Runs in the browser. Must be self-contained: no closures over Node variables. */
 function collectFindings(): RawFinding[] {
   const HEBREW = /[֐-׿]/g;

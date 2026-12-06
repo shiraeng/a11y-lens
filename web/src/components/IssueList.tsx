@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Issue } from '../types';
+import { useI18n } from '../i18n/I18nProvider';
 import { SeverityTag } from './Severity';
 
 interface Props {
@@ -10,7 +11,30 @@ interface Props {
   onNode: (ruleId: string, index: number) => void;
 }
 
+/**
+ * The server wraps code snippets in Hebrew fix texts in left-to-right isolate
+ * marks (U+2066 … U+2069). Render those as inline <code>, so they stay in one
+ * piece and are visibly code.
+ */
+function FixText({ text }: { text: string }) {
+  const parts = text.split(/\u2066([^\u2069]*)\u2069/);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <code key={i} className="fix-code" dir="ltr">
+            {part}
+          </code>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
 export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: Props) {
+  const { t } = useI18n();
   const listRef = useRef<HTMLOListElement>(null);
 
   // When an outline on the screenshot is clicked, bring its issue into view.
@@ -21,7 +45,7 @@ export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: 
   }, [activeRule]);
 
   if (issues.length === 0) {
-    return <p className="empty">Nothing matches these filters. Automated checks passed – now try the page with a keyboard and a screen reader.</p>;
+    return <p className="empty">{t('issues.empty')}</p>;
   }
 
   return (
@@ -35,7 +59,7 @@ export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: 
               <button type="button" className="issue-head" aria-expanded={open} aria-controls={panelId} onClick={() => onToggle(issue.ruleId)}>
                 <SeverityTag impact={issue.impact} />
                 <span className="issue-title">{issue.title}</span>
-                <span className="issue-count" aria-label={`${issue.nodes.length} elements`}>
+                <span className="issue-count" aria-label={t('issue.elements', { n: issue.nodes.length })}>
                   {issue.nodes.length}
                 </span>
               </button>
@@ -45,17 +69,19 @@ export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: 
                 <p>{issue.description}</p>
                 {issue.fix && (
                   <div className="fix">
-                    <strong>How to fix</strong>
-                    <p>{issue.fix}</p>
+                    <strong>{t('issue.howToFix')}</strong>
+                    <p>
+                      <FixText text={issue.fix} />
+                    </p>
                   </div>
                 )}
                 <p className="meta small">
-                  <code>{issue.ruleId}</code>
-                  {issue.source === 'israel' && <span className="tag-il">Hebrew / Israel check</span>}
-                  {issue.wcag.length > 0 && <span>WCAG {issue.wcag.join(', ')}</span>}
+                  <code dir="ltr">{issue.ruleId}</code>
+                  {issue.source === 'israel' && <span className="tag-il">{t('issue.israelTag')}</span>}
+                  {issue.wcag.length > 0 && <span>{t('issue.wcag', { list: issue.wcag.join(', ') })}</span>}
                   {issue.helpUrl && (
                     <a href={issue.helpUrl} target="_blank" rel="noreferrer">
-                      Rule documentation
+                      {t('issue.docs')}
                     </a>
                   )}
                 </p>
@@ -64,15 +90,17 @@ export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: 
                     <li key={i} className={activeNode === i ? 'current' : undefined}>
                       <div className="node-top">
                         <span className="selector-wrap">
-                          <code className="selector">{node.target}</code>
-                          {node.isThirdParty && <span className="tag-3p">Third-party: {node.thirdPartyName}</span>}
+                          <code className="selector" dir="ltr">
+                            {node.target}
+                          </code>
+                          {node.isThirdParty && <span className="tag-3p">{t('issue.thirdParty', { name: node.thirdPartyName ?? '' })}</span>}
                         </span>
                         {node.box ? (
                           <button type="button" className="link-btn small" onClick={() => onNode(issue.ruleId, i)} aria-pressed={activeNode === i}>
-                            Show on page
+                            {t('issue.show')}
                           </button>
                         ) : (
-                          <span className="muted small">Not visible</span>
+                          <span className="muted small">{t('issue.notVisible')}</span>
                         )}
                       </div>
                       <pre className="html">{node.html}</pre>

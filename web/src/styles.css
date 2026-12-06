@@ -28,7 +28,7 @@
 
   --radius: 6px;
   --focus: 0 0 0 3px var(--surface), 0 0 0 6px var(--ink);
-  --font: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font: 'Atkinson Hyperlegible', 'Heebo', system-ui, sans-serif;
   --mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
   color-scheme: light;
 }
@@ -161,8 +161,42 @@ pre {
 }
 .site-header nav {
   display: flex;
+  align-items: center;
   gap: 20px;
   font-size: 0.95rem;
+}
+.lang-switch {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* ---------- Hebrew / right-to-left ----------
+   Layout uses logical properties (margin-inline, inset-inline, text-align: start,
+   border-inline-start), so it mirrors on its own. These rules cover the exceptions. */
+
+/* Hebrew letters are harmed by tight tracking and need a little more leading. */
+html[lang='he'] body {
+  line-height: 1.65;
+}
+html[lang='he'] .hero h1,
+html[lang='he'] .score-num {
+  letter-spacing: 0;
+}
+html[lang='he'] .hero h1 {
+  line-height: 1.15;
+  max-width: 16ch;
+}
+
+/* The screenshot and its outlines are positioned in physical pixels from the page's left edge;
+   they must never mirror, or every outline would land on the wrong element. */
+.shot,
+.shot-canvas {
+  direction: ltr;
+}
+
+/* The marker on the selected element sits on the reading-start edge. */
+[dir='rtl'] .nodes li.current {
+  box-shadow: inset -4px 0 0 var(--signal);
 }
 main:focus {
   outline: none;
@@ -784,6 +818,13 @@ main:focus {
 }
 .fix p {
   margin: 4px 0 0;
+}
+.fix-code {
+  unicode-bidi: isolate;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 3px;
+  padding: 0 4px;
+  overflow-wrap: anywhere;
 }
 .meta {
   display: flex;

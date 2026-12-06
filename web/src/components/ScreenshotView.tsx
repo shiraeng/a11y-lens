@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { api } from '../api';
+import { useI18n } from '../i18n/I18nProvider';
 import type { Issue, PageResult } from '../types';
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
  * severity color. Selecting an issue dims the rest and scrolls to it.
  */
 export function ScreenshotView({ page, issues, activeRule, activeNode, onSelect }: Props) {
+  const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const W = page.pageWidth ?? 1280;
   const H = page.pageHeight ?? 800;
@@ -27,12 +29,12 @@ export function ScreenshotView({ page, issues, activeRule, activeNode, onSelect 
     }
   }, [activeRule, activeNode, page.url]);
 
-  if (!page.screenshot) return <div className="shot-empty muted">No screenshot for this page.</div>;
+  if (!page.screenshot) return <div className="shot-empty muted">{t('shot.none')}</div>;
 
   return (
     <div className="shot" ref={scroller}>
       <div className="shot-canvas" style={{ aspectRatio: `${W} / ${H}` }}>
-        <img src={api.screenshotUrl(page.screenshot)} alt={`Screenshot of ${page.title}`} />
+        <img src={api.screenshotUrl(page.screenshot)} alt={t('shot.alt', { title: page.title })} />
         {issues.flatMap((issue) =>
           issue.nodes.map((node, i) => {
             if (!node.box) return null;

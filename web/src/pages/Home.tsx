@@ -1,25 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, hostOf, scoreTone, timeAgo } from '../api';
+import { api, hostOf, scoreTone } from '../api';
+import { Ltr } from '../components/Ltr';
 import { CountsInline } from '../components/Severity';
+import { useI18n } from '../i18n/I18nProvider';
 import type { ScanMode, ScanSummary } from '../types';
 
-const CHECKS = [
-  {
-    title: 'WCAG 2.2 AA',
-    body: 'Over 90 rules from axe-core, the engine used by Microsoft, Google and the US government: contrast, alt text, labels, keyboard access, ARIA.',
-  },
-  {
-    title: 'Hebrew and RTL',
-    body: 'Pages written in Hebrew but declared as English, missing dir="rtl", Hebrew paragraphs forced left-to-right, justified Hebrew text.',
-  },
-  {
-    title: 'Israeli regulations',
-    body: 'Israeli accessibility regulations require a published accessibility statement (הצהרת נגישות). Every page is checked for a link to one.',
-  },
-];
-
 export default function Home() {
+  const { t, ago } = useI18n();
   const navigate = useNavigate();
   const [url, setUrl] = useState('');
   const [mode, setMode] = useState<ScanMode>('page');
@@ -39,7 +27,8 @@ export default function Home() {
       const { id } = await api.createScan(target, scanMode, maxPages);
       navigate(`/scans/${id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The scan could not be started.');
+      // Messages from the server are in English; only our own fallback is translated.
+      setError(err instanceof Error && err.message ? err.message : t('form.errorStart'));
       setBusy(false);
     }
   }
@@ -47,32 +36,36 @@ export default function Home() {
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!url.trim()) {
-      setError('Enter the address of the website you want to scan.');
+      setError(t('form.errorRequired'));
       return;
     }
     start(url);
   }
 
+  const checks = [
+    { title: t('checks.wcag.title'), body: t('checks.wcag.body') },
+    { title: t('checks.he.title'), body: t('checks.he.body') },
+    { title: t('checks.il.title'), body: t('checks.il.body') },
+  ];
+
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="wrap">
-          <h1 id="hero-title">Find out who can’t use your website.</h1>
-          <p className="lede">
-            One in five people lives with a disability. A11y Lens opens your site in a real browser, finds the barriers that stop them, and shows
-            you exactly where they are and how to fix them.
-          </p>
+          <h1 id="hero-title">{t('home.title')}</h1>
+          <p className="lede">{t('home.lede')}</p>
         </div>
         <div className="tactile">
           <form className="wrap scan-form" onSubmit={onSubmit} noValidate>
             <div className="field url-field">
-              <label htmlFor="url">Website address</label>
+              <label htmlFor="url">{t('form.url')}</label>
               <input
                 id="url"
                 type="url"
+                dir="ltr"
                 inputMode="url"
                 autoComplete="url"
-                placeholder="example.co.il"
+                placeholder={t('form.urlPlaceholder')}
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 aria-invalid={Boolean(error)}
@@ -80,32 +73,32 @@ export default function Home() {
               />
             </div>
             <fieldset className="field mode-field">
-              <legend>What to scan</legend>
+              <legend>{t('form.mode')}</legend>
               <div className="segmented">
                 <label>
                   <input type="radio" name="mode" value="page" checked={mode === 'page'} onChange={() => setMode('page')} />
-                  <span>This page</span>
+                  <span>{t('form.mode.page')}</span>
                 </label>
                 <label>
                   <input type="radio" name="mode" value="site" checked={mode === 'site'} onChange={() => setMode('site')} />
-                  <span>Whole site</span>
+                  <span>{t('form.mode.site')}</span>
                 </label>
               </div>
             </fieldset>
             {mode === 'site' && (
               <div className="field pages-field">
-                <label htmlFor="max-pages">Up to</label>
+                <label htmlFor="max-pages">{t('form.upTo')}</label>
                 <select id="max-pages" value={maxPages} onChange={(e) => setMaxPages(Number(e.target.value))}>
                   {[5, 10, 15, 25].map((n) => (
                     <option key={n} value={n}>
-                      {n} pages
+                      {t('form.pages', { n })}
                     </option>
                   ))}
                 </select>
               </div>
             )}
             <button className="btn btn-primary" type="submit" disabled={busy}>
-              {busy ? 'Starting…' : 'Scan'}
+              {busy ? t('form.starting') : t('form.scan')}
             </button>
             {error && (
               <p id="url-error" className="form-error" role="alert">
@@ -115,18 +108,18 @@ export default function Home() {
           </form>
         </div>
         <div className="wrap demo-line">
-          No site handy?{' '}
+          {t('demo.prefix')}{' '}
           <button type="button" className="link-btn" onClick={() => start(`${location.origin}/demo/`, 'site')} disabled={busy}>
-            Scan the demo bakery site
+            {t('demo.button')}
           </button>{' '}
-          – a small Hebrew website with problems planted on purpose.
+          {t('demo.suffix')}
         </div>
       </section>
 
       <section className="wrap checks" aria-labelledby="checks-title">
-        <h2 id="checks-title">What gets checked</h2>
+        <h2 id="checks-title">{t('checks.title')}</h2>
         <dl>
-          {CHECKS.map((c) => (
+          {checks.map((c) => (
             <div key={c.title}>
               <dt>{c.title}</dt>
               <dd>{c.body}</dd>
@@ -136,39 +129,41 @@ export default function Home() {
       </section>
 
       <section className="wrap recent" aria-labelledby="recent-title">
-        <h2 id="recent-title">Recent scans</h2>
+        <h2 id="recent-title">{t('recent.title')}</h2>
         {recent === null ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('recent.loading')}</p>
         ) : recent.length === 0 ? (
-          <p className="muted">Scans you run will appear here, so you can compare results over time.</p>
+          <p className="muted">{t('recent.empty')}</p>
         ) : (
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Address</th>
-                <th scope="col">Score</th>
-                <th scope="col">Issue types</th>
-                <th scope="col">Scanned</th>
+                <th scope="col">{t('recent.address')}</th>
+                <th scope="col">{t('recent.score')}</th>
+                <th scope="col">{t('recent.types')}</th>
+                <th scope="col">{t('recent.scanned')}</th>
               </tr>
             </thead>
             <tbody>
               {recent.map((s) => (
                 <tr key={s.id}>
                   <td>
-                    <Link to={`/scans/${s.id}`}>{hostOf(s.url)}</Link>
-                    <span className="muted small"> · {s.mode === 'site' ? `${s.pageCount || '…'} pages` : 'single page'}</span>
+                    <Link to={`/scans/${s.id}`}>
+                      <Ltr>{hostOf(s.url)}</Ltr>
+                    </Link>
+                    <span className="muted small"> · {s.mode === 'site' ? t('recent.pages', { n: s.pageCount || '…' }) : t('recent.single')}</span>
                   </td>
                   <td>
                     {s.status === 'done' ? (
                       <span className={`score-chip tone-${scoreTone(s.score)}`}>{s.score}</span>
                     ) : (
-                      <span className="muted">{s.status === 'failed' ? 'Failed' : 'Scanning…'}</span>
+                      <span className="muted">{s.status === 'failed' ? t('recent.failed') : t('recent.scanning')}</span>
                     )}
                   </td>
                   <td>
                     <CountsInline counts={s.counts} />
                   </td>
-                  <td className="muted">{timeAgo(s.createdAt)}</td>
+                  <td className="muted">{ago(s.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

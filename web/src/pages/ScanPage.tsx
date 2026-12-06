@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api, hostOf, scoreTone, timeAgo } from '../api';
+import { api, hostOf, scoreTone } from '../api';
+import { Ltr } from '../components/Ltr';
 import { IssueList } from '../components/IssueList';
 import { ScreenshotView } from '../components/ScreenshotView';
-import { IMPACT_LABEL } from '../components/Severity';
+import { useImpactLabel } from '../components/Severity';
+import { useI18n } from '../i18n/I18nProvider';
 import { ScoreExplainer } from '../components/ScoreExplainer';
 import { Sparkline } from '../components/Sparkline';
 import { IMPACTS, type Impact, type ScanDetail } from '../types';
@@ -16,7 +18,12 @@ function grade(score: number) {
 
 export default function ScanPage() {
   const { id = '' } = useParams();
+  const { t, tn, lang, ago } = useI18n();
+  const impactLabel = useImpactLabel();
   const navigate = useNavigate();
+  // The polling loop reads the language through a ref, so switching language does not restart it.
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const [scan, setScan] = useState<ScanDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<{ id: string; createdAt: string; score: number }[]>([]);
@@ -38,7 +45,7 @@ export default function ScanPage() {
     setActiveRule(null);
     const load = async () => {
       try {
-        const s = await api.getScan(id);
+        const s = await api.getScan(id, langRef.current);
         if (stop) return;
         setScan(s);
         if (s.status === 'queued' || s.status === 'running') timer = window.setTimeout(load, 1000);
@@ -53,6 +60,17 @@ export default function ScanPage() {
       window.clearTimeout(timer);
     };
   }, [id]);
+
+  // The server translates the fix texts, so fetch the finished scan again when the language changes.
+  const doneId = scan?.status === 'done' ? scan.id : null;
+  useEffect(() => {
+    if (!doneId) return;
+    let stale = false;
+    api.getScan(doneId, lang).then((s) => !stale && setScan(s)).catch(() => undefined);
+    return () => {
+      stale = true;
+    };
+  }, [lang, doneId]);
 
   const page = scan?.pages[pageIndex];
   const thirdPartyCount = useMemo(() => (page?.issues ?? []).reduce((n, i) => n + i.nodes.filter((x) => x.isThirdParty).length, 0), [page]);
@@ -69,31 +87,35 @@ export default function ScanPage() {
   if (error) {
     return (
       <div className="wrap state">
-        <h1>Scan not found</h1>
+        <h1>{t('scan.notFound')}</h1>
         <p>{error}</p>
         <Link to="/" className="btn">
-          Start a new scan
+          {t('app.newScan')}
         </Link>
       </div>
     );
   }
-  if (!scan) return <div className="wrap state muted">Loading…</div>;
+  if (!scan) return <div className="wrap state muted">{t('scan.loading')}</div>;
 
   if (scan.status === 'queued' || scan.status === 'running') {
     const pct = Math.round((scan.progress.done / Math.max(1, scan.progress.total)) * 100);
     return (
       <div className="wrap state" aria-live="polite">
-        <p className="eyebrow-url">{hostOf(scan.url)}</p>
-        <h1>{scan.status === 'queued' ? 'Waiting for a free scanner…' : 'Scanning…'}</h1>
-        <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Scan progress">
+        <p className="eyebrow-url">
+          <Ltr>{hostOf(scan.url)}</Ltr>
+        </p>
+        <h1>{scan.status === 'queued' ? t('scan.queued') : t('scan.running')}</h1>
+        <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t('scan.progressLabel')}>
           <div style={{ width: `${Math.max(4, pct)}%` }} />
         </div>
         <p className="muted">
-          {scan.mode === 'site' ? `${scan.progress.done} of ${scan.progress.total} pages checked` : 'Opening the page in a real browser and running over 90 checks'}
+          {scan.mode === 'site' ? t('scan.progressSite', { done: scan.progress.done, total: scan.progress.total }) : t('scan.progressPage')}
           {scan.progress.current && (
             <>
               <br />
-              <span className="small">{scan.progress.current}</span>
+              <span className="small" dir="ltr">
+                {scan.progress.current}
+              </span>
             </>
           )}
         </p>
@@ -104,11 +126,13 @@ export default function ScanPage() {
   if (scan.status === 'failed') {
     return (
       <div className="wrap state">
-        <p className="eyebrow-url">{hostOf(scan.url)}</p>
-        <h1>The scan could not finish</h1>
+        <p className="eyebrow-url">
+          <Ltr>{hostOf(scan.url)}</Ltr>
+        </p>
+        <h1>{t('scan.failed')}</h1>
         <p>{scan.error}</p>
         <Link to="/" className="btn">
-          Try another address
+          {t('scan.tryAnother')}
         </Link>
       </div>
     );
@@ -134,7 +158,7 @@ export default function ScanPage() {
     navigate(`/scans/${next}`);
   }
   async function remove() {
-    if (!confirm('Delete this scan and its screenshots?')) return;
+    if (!confirm(t('action.confirmDelete'))) return;
     await api.deleteScan(scan!.id);
     navigate('/');
   }
@@ -148,11 +172,12 @@ export default function ScanPage() {
           </p>
           <div>
             <h1 id="result-title">
-              <span className="visually-hidden">Accessibility score {score} out of 100 for </span>
-              {hostOf(scan.url)}
+              <span className="visually-hidden">{t('result.scoreFor', { score })}</span>
+              <Ltr>{hostOf(scan.url)}</Ltr>
             </h1>
             <p className="muted">
-              Grade {grade(score)} · {scan.pages.length} {scan.pages.length === 1 ? 'page' : 'pages'} · scanned {timeAgo(scan.finishedAt ?? scan.createdAt)}
+              {t('result.grade', { grade: grade(score) })} · {tn('result.pages', scan.pages.length)} ·{' '}
+              {t('result.scanned', { when: ago(scan.finishedAt ?? scan.createdAt) })}
             </p>
             <div className="meter" aria-hidden="true">
               <div className={`tone-bg-${scoreTone(score)}`} style={{ width: `${score}%` }} />
@@ -170,20 +195,20 @@ export default function ScanPage() {
                     {score - scan.diff.previousScore >= 0 ? '+' : ''}
                     {score - scan.diff.previousScore}
                   </strong>{' '}
-                  since the <Link to={`/scans/${scan.diff.previousId}`}>previous scan</Link>.{' '}
+                  {t('diff.since')} <Link to={`/scans/${scan.diff.previousId}`}>{t('diff.previous')}</Link>.{' '}
                 </>
               )}
-              {scan.diff.newRules.length > 0 && <span className="c-critical">{scan.diff.newRules.length} new problem type(s). </span>}
-              {scan.diff.fixedRules.length > 0 && <span className="c-good">{scan.diff.fixedRules.length} fixed. </span>}
+              {scan.diff.newRules.length > 0 && <span className="c-critical">{tn('diff.new', scan.diff.newRules.length)} </span>}
+              {scan.diff.fixedRules.length > 0 && <span className="c-good">{tn('diff.fixed', scan.diff.fixedRules.length)} </span>}
             </p>
           )}
           <Sparkline points={history} currentId={scan.id} />
           <div className="actions">
             <a className="btn btn-primary" href={api.reportUrl(scan.id)}>
-              Download PDF report
+              {t('action.pdf')}
             </a>
             <button type="button" className="btn" onClick={rescan}>
-              Scan again
+              {t('action.rescan')}
             </button>
             <button
               type="button"
@@ -194,17 +219,17 @@ export default function ScanPage() {
                 setTimeout(() => setCopied(false), 2000);
               }}
             >
-              {copied ? 'Badge copied' : 'Copy README badge'}
+              {copied ? t('action.badgeCopied') : t('action.badge')}
             </button>
             <button type="button" className="btn btn-quiet" onClick={remove}>
-              Delete
+              {t('action.delete')}
             </button>
           </div>
         </div>
       </section>
 
       {scan.pages.length > 1 && (
-        <nav className="wrap page-tabs" aria-label="Scanned pages">
+        <nav className="wrap page-tabs" aria-label={t('result.pagesNav')}>
           {scan.pages.map((p, i) => (
             <button
               key={p.url}
@@ -216,36 +241,38 @@ export default function ScanPage() {
               }}
             >
               <span className={`score-chip tone-${p.error ? 'none' : scoreTone(p.score)}`}>{p.error ? '–' : p.score}</span>
-              <span className="tab-path">{new URL(p.url).pathname}</span>
+              <span className="tab-path" dir="ltr">
+                {new URL(p.url).pathname}
+              </span>
             </button>
           ))}
         </nav>
       )}
 
       {page?.error ? (
-        <p className="wrap state">This page could not be scanned: {page.error}</p>
+        <p className="wrap state">{t('result.pageError', { error: page.error })}</p>
       ) : (
         page && (
           <div className="wrap workbench">
             <section className="issues-col" aria-labelledby="issues-title">
               <div className="issues-top">
                 <h2 id="issues-title">
-                  {page.issues.length} problem {page.issues.length === 1 ? 'type' : 'types'}
-                  <span className="muted small"> · {page.passes} rules passed</span>
+                  {tn('issues.count', page.issues.length)}
+                  <span className="muted small"> · {t('issues.passed', { n: page.passes })}</span>
                 </h2>
-                <div className="filters" role="group" aria-label="Filter by severity">
+                <div className="filters" role="group" aria-label={t('filter.severity')}>
                   {IMPACTS.map((k) => (
                     <button key={k} type="button" className={`filter f-${k}`} aria-pressed={severities.has(k)} onClick={() => toggleSeverity(k)}>
-                      {IMPACT_LABEL[k]} <span>{counts[k]}</span>
+                      {impactLabel(k)} <span>{counts[k]}</span>
                     </button>
                   ))}
                 </div>
-                <div className="filters" role="group" aria-label="Filter by check type">
+                <div className="filters" role="group" aria-label={t('filter.source')}>
                   {(
                     [
-                      ['all', 'All checks'],
-                      ['axe', 'WCAG'],
-                      ['israel', 'Hebrew & Israel'],
+                      ['all', t('filter.all')],
+                      ['axe', t('filter.wcag')],
+                      ['israel', t('filter.israel')],
                     ] as [SourceFilter, string][]
                   ).map(([v, label]) => (
                     <button key={v} type="button" className="filter" aria-pressed={source === v} onClick={() => setSource(v)}>
@@ -254,7 +281,7 @@ export default function ScanPage() {
                   ))}
                   {(thirdPartyCount > 0 || hideThirdParty) && (
                     <button type="button" className="filter" aria-pressed={hideThirdParty} onClick={() => setHideThirdParty((v) => !v)}>
-                      Hide third-party <span>{thirdPartyCount}</span>
+                      {t('filter.hideThirdParty')} <span>{thirdPartyCount}</span>
                     </button>
                   )}
                 </div>
@@ -270,10 +297,10 @@ export default function ScanPage() {
                 }}
               />
             </section>
-            <section className="shot-col" aria-label="Page screenshot with problems outlined">
+            <section className="shot-col" aria-label={t('shot.label')}>
               <ScreenshotView page={page} issues={issues} activeRule={activeRule} activeNode={activeNode} onSelect={selectRule} />
               <p className="small muted shot-note">
-                <a href={page.url} target="_blank" rel="noreferrer">
+                <a href={page.url} target="_blank" rel="noreferrer" dir="ltr">
                   {page.url}
                 </a>
               </p>

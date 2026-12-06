@@ -27,6 +27,31 @@ async function waitForScan(id: string) {
   throw new Error('scan timed out');
 }
 
+describe('scan API language', () => {
+  it('returns fixes in English by default and in Hebrew on request', async () => {
+    const created = await request(server).post('/api/scans').send({ url: `${base}/demo/`, mode: 'page' });
+    const id = created.body.id as string;
+    const fixOf = (scan: { pages: { issues: { ruleId: string; fix?: string }[] }[] }) => scan.pages[0].issues.find((i) => i.ruleId === 'image-alt')?.fix ?? '';
+
+    const english = await waitForScan(id);
+    expect(fixOf(english)).toMatch(/^Describe what the image shows/);
+
+    const hebrew = (await request(server).get(`/api/scans/${id}`).query({ lang: 'he' })).body;
+    expect(fixOf(hebrew)).toMatch(/[\u05D0-\u05EA]/);
+    expect(fixOf(hebrew)).toContain('<img src="team.jpg"');
+
+    const byHeader = (await request(server).get(`/api/scans/${id}`).set('Accept-Language', 'he-IL,he;q=0.9,en;q=0.5')).body;
+    expect(fixOf(byHeader)).toMatch(/[\u05D0-\u05EA]/);
+
+    const unsupported = (await request(server).get(`/api/scans/${id}`).query({ lang: 'fr' })).body;
+    expect(fixOf(unsupported)).toMatch(/^Describe what the image shows/);
+
+    // The stored scan is never changed by asking for another language.
+    expect(fixOf((await request(server).get(`/api/scans/${id}`)).body)).toMatch(/^Describe what the image shows/);
+    await request(server).delete(`/api/scans/${id}`);
+  }, 60_000);
+});
+
 describe('scan API', () => {
   it('validates input', async () => {
     const res = await request(server).post('/api/scans').send({ url: 'javascript:alert(1)' });
