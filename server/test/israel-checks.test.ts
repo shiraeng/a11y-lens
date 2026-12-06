@@ -3,7 +3,7 @@ import type { BrowserContext, Page } from 'playwright';
 import { runIsraelChecks } from '../src/israel-checks.js';
 import { closeBrowser, newScanContext } from '../src/scanner.js';
 
-const HEBREW = 'המאפייה שלנו אופה לחם טרי בכל בוקר עם קמח מקומי ותסיסה איטית של עשרים וארבע שעות';
+const HEBREW = 'הסטודיו שלנו מעצב כלי קרמיקה בעבודת יד עם חימר מקומי וזיגוג בצבעים טבעיים לאורך כל השנה';
 
 let context: BrowserContext;
 let page: Page;
@@ -53,6 +53,6 @@ describe('Hebrew / RTL / Israeli checks', () => {
   });
 
   it('ignores English pages', async () => {
-    expect(await rulesFor('<html lang="en"><body><p>Fresh bread every morning, baked in a stone oven.</p></body></html>')).toEqual([]);
+    expect(await rulesFor('<html lang="en"><body><p>Handmade ceramics, fired in a kiln.</p></body></html>')).toEqual([]);
   });
 });

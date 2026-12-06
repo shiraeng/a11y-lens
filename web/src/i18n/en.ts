@@ -46,7 +46,7 @@ export const en = {
   'form.errorRequired': 'Enter the address of the website you want to scan.',
   'form.errorStart': 'The scan could not be started.',
   'demo.prefix': 'No site handy?',
-  'demo.button': 'Scan the demo bakery site',
+  'demo.button': 'Scan the demo site',
   'demo.suffix': '– a small Hebrew website with problems planted on purpose.',
 
   'checks.title': 'What gets checked',

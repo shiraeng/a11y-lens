@@ -42,7 +42,7 @@ export const he: Record<Key, string> = {
   'form.errorRequired': 'הזינו את כתובת האתר שברצונכם לסרוק.',
   'form.errorStart': 'לא ניתן היה להתחיל את הסריקה.',
   'demo.prefix': 'אין אתר בהישג יד?',
-  'demo.button': 'סרקו את אתר המאפייה לדוגמה',
+  'demo.button': 'סרקו את אתר הדוגמה',
   'demo.suffix': '– אתר קטן בעברית עם בעיות שהושתלו בכוונה.',
 
   'checks.title': 'מה נבדק',

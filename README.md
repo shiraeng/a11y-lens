@@ -33,6 +33,10 @@ A11y Lens covers those, and turns raw rule output into something a developer can
 | **WCAG 2.2 AA** | 90+ rules via [axe-core](https://github.com/dequelabs/axe-core): contrast, alt text, form labels, ARIA, keyboard access, landmarks. |
 | **Hebrew, RTL and Israeli checks** | Five custom rules that generic tools miss – see [below](#hebrew-rtl-and-israeli-checks). |
 | **Visual overlay** | Every failing element is outlined on a full-page screenshot in its severity color. Click an outline to jump to the issue, or “Show on page” to jump to the element. |
+| **Hebrew and English interface** | Switch language in the header. The whole interface, the fix texts and the rule descriptions are translated, and the layout mirrors for right-to-left. |
+| **Third-party detection** | Elements inside maps, chat bubbles, cookie banners and video embeds are labeled, count less toward the score, and can be hidden from the list. |
+| **View as** | See the screenshot as people with protanopia, deuteranopia, tritanopia, no color vision or blurred vision see it. |
+| **JSON and CSV export** | One row per failing element: rule id, impact, WCAG criterion, selector, third-party flag and the suggested fix. |
 | **Whole-site crawl** | Breadth-first crawl of same-origin links with a parallel worker pool (up to 25 pages). |
 | **Copy-paste fixes** | Hand-written fixes with code for the most common rules, not just “element has no alt”. |
 | **Progress over time** | Every scan is stored. The results page shows a score trend and which problem types are new or fixed since the previous scan. |
@@ -42,11 +46,26 @@ A11y Lens covers those, and turns raw rule output into something a developer can
 | **Secure by default** | SSRF protection: every request the headless browser makes – including redirects – is blocked if it resolves to a private or cloud-metadata address. |
 | **Accessible itself** | Skip link, visible focus everywhere, semantic headings and landmarks, live progress announcements, reduced-motion support, dark mode, and the Atkinson Hyperlegible typeface (designed by the Braille Institute). |
 
+## What's new
+
+- **Third-party detection** with a lower score weight and a “Hide third-party” filter.
+- **Hebrew interface** with full RTL support, including translated fixes and axe rule texts.
+- **Visual polish:** an animated score ring, a scan skeleton, and a smooth issue accordion, all respecting reduced motion.
+- **View as:** color-blindness and blur simulation on the screenshot.
+- **Export** results as JSON or CSV.
+- A new demo site (a ceramics studio) with planted problems.
+
 ## Screenshots
+
+The screenshots in `docs/` are taken from the bundled demo site. Regenerate them after UI changes.
 
 | Home | Issue detail | Mobile |
 |---|---|---|
 | <img src="docs/home.png" alt="Home page with a large headline and a yellow tactile-paving strip holding the address form" width="300"> | <img src="docs/issue-detail.png" alt="An expanded issue showing how to fix missing alt text, with four images outlined in red on the screenshot" width="300"> | <img src="docs/mobile.png" alt="The home page on a phone" width="150"> |
+
+Hebrew interface with the “View as” simulation:
+
+<img src="docs/hebrew-view-as.png" alt="The results page in Hebrew, right to left, with the screenshot shown as deuteranopia" width="900">
 
 A sample PDF report is in [`docs/sample-report.pdf`](docs/sample-report.pdf).
 
@@ -60,7 +79,7 @@ npx playwright install chromium   # one-time browser download
 npm run dev
 ```
 
-Open <http://localhost:5173> and click **Scan the demo bakery site** – a small Hebrew website, bundled with the
+Open <http://localhost:5173> and click **Scan the demo site** – a small Hebrew website, bundled with the
 project, with accessibility problems planted on purpose.
 
 ### With Docker
@@ -167,7 +186,7 @@ scans the bundled demo site, **expecting it to fail** – proof that the gate ac
 npm test
 ```
 
-33 tests with Vitest: scoring rules, URL normalization and SSRF blocking, each Hebrew/RTL rule against real
+100 tests with Vitest (server and web): scoring rules, URL normalization and SSRF blocking, each Hebrew/RTL rule against real
 rendered pages in Chromium, and an end-to-end API test that crawls the demo site, verifies the planted problems
 are found, and downloads the PDF.
 

@@ -112,7 +112,7 @@ export function createApp() {
 
   app.use('/api/screenshots', express.static(SCREENSHOT_DIR, { maxAge: '7d', fallthrough: false }));
 
-  // A deliberately broken Hebrew demo website, so the scanner can be tried offline.
+  // A deliberately broken Hebrew demo website (a ceramics studio), so the scanner can be tried offline.
   app.use('/demo', express.static(path.resolve(here, '../demo')));
 
   // In production the API also serves the built React app.
