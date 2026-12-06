@@ -8,6 +8,8 @@ interface Props {
   issues: Issue[];
   activeRule: string | null;
   activeNode: number | null;
+  /** Rule whose card is hovered or focused in the list: its outlines light up */
+  hoverRule: string | null;
   onSelect: (ruleId: string) => void;
 }
 
@@ -15,7 +17,7 @@ interface Props {
  * The full-page screenshot with every failing element outlined in its
  * severity color. Selecting an issue dims the rest and scrolls to it.
  */
-export function ScreenshotView({ page, issues, activeRule, activeNode, onSelect }: Props) {
+export function ScreenshotView({ page, issues, activeRule, activeNode, hoverRule, onSelect }: Props) {
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const W = page.pageWidth ?? 1280;
@@ -41,13 +43,14 @@ export function ScreenshotView({ page, issues, activeRule, activeNode, onSelect 
             const on = activeRule === issue.ruleId;
             const focus = on && activeNode === i;
             const dim = activeRule !== null && !on;
+            const hl = hoverRule === issue.ruleId;
             return (
               // Mouse shortcut only: the issue list is the accessible way to reach the same thing.
               <div
                 key={`${issue.ruleId}-${i}`}
                 aria-hidden="true"
                 title={issue.title}
-                className={`box b-${issue.impact}${on ? ' on' : ''}${focus ? ' focus' : ''}${dim ? ' dim' : ''}`}
+                className={`box b-${issue.impact}${on ? ' on' : ''}${focus ? ' focus' : ''}${dim ? ' dim' : ''}${hl ? ' hl' : ''}`}
                 style={{
                   left: `${(node.box.x / W) * 100}%`,
                   top: `${(node.box.y / H) * 100}%`,

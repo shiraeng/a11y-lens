@@ -178,11 +178,8 @@ pre {
 html[lang='he'] body {
   line-height: 1.65;
 }
-html[lang='he'] .hero h1,
-html[lang='he'] .score-num {
-  letter-spacing: 0;
-}
 html[lang='he'] .hero h1 {
+  letter-spacing: 0;
   line-height: 1.15;
   max-width: 16ch;
 }
@@ -544,6 +541,66 @@ main:focus {
 
 /* ---------- result ---------- */
 
+.ring {
+  --ring: var(--ink-2);
+  position: relative;
+  width: clamp(120px, 16vw, 168px);
+  aspect-ratio: 1;
+  flex: none;
+}
+.ring.tone-good {
+  --ring: var(--good);
+}
+.ring.tone-fair {
+  --ring: var(--moderate);
+}
+.ring.tone-poor {
+  --ring: var(--critical);
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ring-track,
+.ring-arc {
+  fill: none;
+  stroke-width: 14;
+}
+.ring-track {
+  stroke: var(--line);
+}
+.ring-arc {
+  stroke: var(--ring);
+  stroke-linecap: round;
+}
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+}
+.ring-num {
+  font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ring);
+}
+.ring-grade {
+  min-width: 2em;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--ring);
+  color: var(--paper);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 .result-head {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
@@ -557,48 +614,12 @@ main:focus {
   gap: 24px;
   align-items: center;
 }
-.score-num {
-  margin: 0;
-  font-size: clamp(5rem, 13vw, 9rem);
-  font-weight: 700;
-  line-height: 0.85;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-}
-.score-num.tone-good {
-  color: var(--good);
-}
-.score-num.tone-fair {
-  color: var(--moderate);
-}
-.score-num.tone-poor {
-  color: var(--critical);
-}
 .score-block h1 {
   font-size: clamp(1.4rem, 3vw, 2rem);
   word-break: break-word;
 }
 .score-block p {
   margin: 6px 0 14px;
-}
-.meter {
-  height: 10px;
-  max-width: 320px;
-  background: var(--line);
-  border-radius: 5px;
-  overflow: hidden;
-}
-.meter > div {
-  height: 100%;
-}
-.tone-bg-good {
-  background: var(--good);
-}
-.tone-bg-fair {
-  background: var(--moderate);
-}
-.tone-bg-poor {
-  background: var(--critical);
 }
 .head-side {
   display: grid;
@@ -758,7 +779,7 @@ main:focus {
 }
 .issue-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -805,6 +826,42 @@ main:focus {
 }
 .issue-body {
   padding: 0 16px 16px;
+}
+.issue-head:hover {
+  background: color-mix(in srgb, var(--sev) 7%, transparent);
+}
+.chev {
+  color: var(--ink-2);
+  transition: transform 0.25s ease;
+}
+.issue.open .chev {
+  transform: rotate(90deg);
+}
+[dir='rtl'] .chev {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .issue.open .chev {
+  transform: scaleX(-1) rotate(90deg);
+}
+
+/* Smooth open/close: animate a grid row between 0fr and 1fr, so no height has to be measured. */
+.issue-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s ease;
+}
+.issue.open .issue-panel {
+  grid-template-rows: 1fr;
+}
+.issue-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0s linear 0.28s;
+}
+.issue.open .issue-panel-inner {
+  visibility: visible;
+  transition-delay: 0s;
 }
 .issue-body > p {
   margin: 0 0 12px;
@@ -939,7 +996,7 @@ main:focus {
   background: color-mix(in srgb, var(--c) 12%, transparent);
   border-radius: 2px;
   cursor: pointer;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s, background 0.15s, box-shadow 0.15s;
 }
 .b-critical {
   --c: #d32f2f;
@@ -965,6 +1022,12 @@ main:focus {
   box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--c), 0 0 0 2000px rgba(26, 30, 58, 0.35);
   z-index: 2;
 }
+/* Hovering an outline, or its card in the list, lights up the other one. */
+.box:hover,
+.box.hl {
+  background: color-mix(in srgb, var(--c) 26%, transparent);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c);
+}
 .shot-empty {
   padding: 40px;
   border: 2px dashed var(--line);
@@ -974,6 +1037,160 @@ main:focus {
 .shot-note {
   margin-top: 8px;
   word-break: break-all;
+}
+
+/* ---------- scanning state ---------- */
+
+.state-running {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  gap: clamp(24px, 5vw, 64px);
+  align-items: center;
+  max-width: 1000px;
+}
+.skeleton {
+  --sk-h: 320px;
+  position: relative;
+  height: var(--sk-h);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  gap: 14px;
+  padding: 14px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+}
+.sk-nav {
+  display: flex;
+  gap: 8px;
+}
+.sk-nav i {
+  width: 48px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line);
+}
+.sk-nav i:first-child {
+  width: 80px;
+  margin-inline-end: auto;
+}
+.sk-hero {
+  display: flex;
+  gap: 12px;
+}
+.sk-img {
+  width: 40%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background: var(--line);
+}
+.sk-lines {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.sk-lines b {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line);
+}
+.sk-lines b:first-child {
+  width: 70%;
+  height: 16px;
+}
+.sk-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.sk-cards div {
+  height: 70px;
+  border-radius: 6px;
+  background: var(--line);
+  opacity: 0.7;
+}
+/* The scanning line. Without animation (reduced motion) it simply rests in the middle. */
+.sk-sweep {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 56px;
+  transform: translateY(120px);
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--signal) 40%, transparent));
+  border-bottom: 3px solid var(--signal);
+  animation: sweep 2.6s ease-in-out infinite alternate;
+}
+@keyframes sweep {
+  from {
+    transform: translateY(-56px);
+  }
+  to {
+    transform: translateY(calc(var(--sk-h) - 60px));
+  }
+}
+
+/* ---------- empty states ---------- */
+
+.all-clear {
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-inline-start: 6px solid var(--good);
+  border-radius: var(--radius);
+}
+.all-clear h3 {
+  margin: 8px 0;
+  font-size: 1.5rem;
+}
+.all-clear p {
+  max-width: 60ch;
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+.all-clear ul {
+  display: grid;
+  gap: 6px;
+  max-width: 60ch;
+  margin: 0;
+  padding-inline-start: 1.2em;
+}
+.ac-ring,
+.ac-check {
+  fill: none;
+  stroke: var(--good);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dashoffset: 0;
+}
+.ac-ring {
+  stroke-width: 4;
+  stroke-dasharray: 227;
+  animation: draw-ring 0.7s ease-out;
+}
+.ac-check {
+  stroke-width: 5;
+  stroke-dasharray: 60;
+  animation: draw-check 0.45s 0.55s ease-out backwards;
+}
+@keyframes draw-ring {
+  from {
+    stroke-dashoffset: 227;
+  }
+}
+@keyframes draw-check {
+  from {
+    stroke-dashoffset: 60;
+  }
+}
+.no-match {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.no-match p {
+  margin: 0;
 }
 
 /* ---------- responsive ---------- */
@@ -993,6 +1210,9 @@ main:focus {
 }
 
 @media (max-width: 720px) {
+  .state-running {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .scan-form {
     grid-template-columns: minmax(0, 1fr);
   }

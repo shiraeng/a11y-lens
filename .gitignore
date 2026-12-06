@@ -5,3 +5,4 @@ data
 *.log
 .env
 web/dist
+*.tsbuildinfo

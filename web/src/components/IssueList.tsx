@@ -5,6 +5,11 @@ import { SeverityTag } from './Severity';
 
 interface Props {
   issues: Issue[];
+  /** False when the page has no problems at all (as opposed to filters hiding them) */
+  pageHasIssues: boolean;
+  onResetFilters: () => void;
+  /** Called with a rule id while its card is hovered or focused, and null afterwards */
+  onHover: (ruleId: string | null) => void;
   activeRule: string | null;
   activeNode: number | null;
   onToggle: (ruleId: string) => void;
@@ -33,7 +38,7 @@ function FixText({ text }: { text: string }) {
   );
 }
 
-export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: Props) {
+export function IssueList({ issues, pageHasIssues, onResetFilters, onHover, activeRule, activeNode, onToggle, onNode }: Props) {
   const { t } = useI18n();
   const listRef = useRef<HTMLOListElement>(null);
 
@@ -45,7 +50,31 @@ export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: 
   }, [activeRule]);
 
   if (issues.length === 0) {
-    return <p className="empty">{t('issues.empty')}</p>;
+    if (!pageHasIssues) {
+      return (
+        <div className="all-clear">
+          <svg viewBox="0 0 80 80" width="88" height="88" aria-hidden="true">
+            <circle className="ac-ring" cx="40" cy="40" r="36" />
+            <path className="ac-check" d="M24 41l11 11 21-24" />
+          </svg>
+          <h3>{t('empty.title')}</h3>
+          <p>{t('empty.body')}</p>
+          <ul>
+            <li>{t('empty.tip1')}</li>
+            <li>{t('empty.tip2')}</li>
+            <li>{t('empty.tip3')}</li>
+          </ul>
+        </div>
+      );
+    }
+    return (
+      <div className="empty no-match">
+        <p>{t('issues.noMatch')}</p>
+        <button type="button" className="btn" onClick={onResetFilters}>
+          {t('filter.reset')}
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -56,16 +85,31 @@ export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: 
         return (
           <li key={issue.ruleId} className={`issue i-${issue.impact}${open ? ' open' : ''}`} data-rule={issue.ruleId}>
             <h3>
-              <button type="button" className="issue-head" aria-expanded={open} aria-controls={panelId} onClick={() => onToggle(issue.ruleId)}>
+              <button
+                type="button"
+                className="issue-head"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => onToggle(issue.ruleId)}
+                onMouseEnter={() => onHover(issue.ruleId)}
+                onMouseLeave={() => onHover(null)}
+                onFocus={() => onHover(issue.ruleId)}
+                onBlur={() => onHover(null)}
+              >
                 <SeverityTag impact={issue.impact} />
                 <span className="issue-title">{issue.title}</span>
                 <span className="issue-count" aria-label={t('issue.elements', { n: issue.nodes.length })}>
                   {issue.nodes.length}
                 </span>
+                <svg className="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                  <path d="M4 1.5l5 4.5-5 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
             </h3>
-            {open && (
-              <div id={panelId} className="issue-body">
+            {/* Always rendered so it can animate open and closed; `inert` keeps the closed panel out of tab order and the accessibility tree. */}
+            <div className="issue-panel">
+              <div id={panelId} className="issue-panel-inner" inert={!open}>
+                <div className="issue-body">
                 <p>{issue.description}</p>
                 {issue.fix && (
                   <div className="fix">
@@ -108,8 +152,9 @@ export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: 
                     </li>
                   ))}
                 </ul>
+                </div>
               </div>
-            )}
+            </div>
           </li>
         );
       })}

@@ -6,7 +6,9 @@ import { IssueList } from '../components/IssueList';
 import { ScreenshotView } from '../components/ScreenshotView';
 import { useImpactLabel } from '../components/Severity';
 import { useI18n } from '../i18n/I18nProvider';
+import { ScanSkeleton } from '../components/ScanSkeleton';
 import { ScoreExplainer } from '../components/ScoreExplainer';
+import { ScoreRing } from '../components/ScoreRing';
 import { Sparkline } from '../components/Sparkline';
 import { IMPACTS, type Impact, type ScanDetail } from '../types';
 
@@ -33,6 +35,7 @@ export default function ScanPage() {
   const [hideThirdParty, setHideThirdParty] = useState(false);
   const [activeRule, setActiveRule] = useState<string | null>(null);
   const [activeNode, setActiveNode] = useState<number | null>(null);
+  const [hoverRule, setHoverRule] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   // Poll while the scan runs.
@@ -100,7 +103,8 @@ export default function ScanPage() {
   if (scan.status === 'queued' || scan.status === 'running') {
     const pct = Math.round((scan.progress.done / Math.max(1, scan.progress.total)) * 100);
     return (
-      <div className="wrap state" aria-live="polite">
+      <div className="wrap state state-running" aria-live="polite">
+        <div>
         <p className="eyebrow-url">
           <Ltr>{hostOf(scan.url)}</Ltr>
         </p>
@@ -119,6 +123,8 @@ export default function ScanPage() {
             </>
           )}
         </p>
+        </div>
+        <ScanSkeleton />
       </div>
     );
   }
@@ -167,9 +173,7 @@ export default function ScanPage() {
     <div className="result">
       <section className="result-head wrap" aria-labelledby="result-title">
         <div className="score-block">
-          <p className={`score-num tone-${scoreTone(score)}`} aria-hidden="true">
-            {score}
-          </p>
+          <ScoreRing score={score} grade={grade(score)} />
           <div>
             <h1 id="result-title">
               <span className="visually-hidden">{t('result.scoreFor', { score })}</span>
@@ -179,9 +183,6 @@ export default function ScanPage() {
               {t('result.grade', { grade: grade(score) })} · {tn('result.pages', scan.pages.length)} ·{' '}
               {t('result.scanned', { when: ago(scan.finishedAt ?? scan.createdAt) })}
             </p>
-            <div className="meter" aria-hidden="true">
-              <div className={`tone-bg-${scoreTone(score)}`} style={{ width: `${score}%` }} />
-            </div>
             <ScoreExplainer />
           </div>
         </div>
@@ -288,6 +289,13 @@ export default function ScanPage() {
               </div>
               <IssueList
                 issues={issues}
+                pageHasIssues={page.issues.length > 0}
+                onResetFilters={() => {
+                  setSeverities(new Set(IMPACTS));
+                  setSource('all');
+                  setHideThirdParty(false);
+                }}
+                onHover={setHoverRule}
                 activeRule={activeRule}
                 activeNode={activeNode}
                 onToggle={selectRule}
@@ -298,7 +306,7 @@ export default function ScanPage() {
               />
             </section>
             <section className="shot-col" aria-label={t('shot.label')}>
-              <ScreenshotView page={page} issues={issues} activeRule={activeRule} activeNode={activeNode} onSelect={selectRule} />
+              <ScreenshotView page={page} issues={issues} activeRule={activeRule} activeNode={activeNode} hoverRule={hoverRule} onSelect={selectRule} />
               <p className="small muted shot-note">
                 <a href={page.url} target="_blank" rel="noreferrer" dir="ltr">
                   {page.url}
