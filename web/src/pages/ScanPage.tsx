@@ -10,6 +10,7 @@ import { ScanSkeleton } from '../components/ScanSkeleton';
 import { ScoreExplainer } from '../components/ScoreExplainer';
 import { ScoreRing } from '../components/ScoreRing';
 import { Sparkline } from '../components/Sparkline';
+import { downloadText, exportFileName, toCsv, toJson } from '../export';
 import { SimulationFilters, ViewAs } from '../components/ViewAs';
 import type { SimMode } from '../simulations';
 import { IMPACTS, type Impact, type ScanDetail } from '../types';
@@ -40,6 +41,7 @@ export default function ScanPage() {
   const [hoverRule, setHoverRule] = useState<string | null>(null);
   const [simulation, setSimulation] = useState<SimMode>('normal');
   const [copied, setCopied] = useState(false);
+  const [exported, setExported] = useState('');
 
   // Poll while the scan runs.
   useEffect(() => {
@@ -162,6 +164,11 @@ export default function ScanPage() {
   };
   const badgeMd = `![accessibility score](${api.badgeUrl(scan.url)})`;
 
+  function exportAs(kind: 'json' | 'csv') {
+    const name = exportFileName(scan!, kind);
+    downloadText(name, kind === 'json' ? toJson(scan!) : toCsv(scan!), kind === 'json' ? 'application/json' : 'text/csv');
+    setExported(t('action.exported', { name }));
+  }
   async function rescan() {
     const { id: next } = await api.createScan(scan!.url, scan!.mode, scan!.maxPages);
     navigate(`/scans/${next}`);
@@ -225,10 +232,19 @@ export default function ScanPage() {
             >
               {copied ? t('action.badgeCopied') : t('action.badge')}
             </button>
+            <button type="button" className="btn" onClick={() => exportAs('json')}>
+              {t('action.exportJson')}
+            </button>
+            <button type="button" className="btn" onClick={() => exportAs('csv')}>
+              {t('action.exportCsv')}
+            </button>
             <button type="button" className="btn btn-quiet" onClick={remove}>
               {t('action.delete')}
             </button>
           </div>
+          <p className="visually-hidden" role="status">
+            {exported}
+          </p>
         </div>
       </section>
 
