@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { api } from '../api';
 import { useI18n } from '../i18n/I18nProvider';
+import { cssFilter, type SimMode } from '../simulations';
 import type { Issue, PageResult } from '../types';
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
   activeNode: number | null;
   /** Rule whose card is hovered or focused in the list: its outlines light up */
   hoverRule: string | null;
+  /** Vision simulation applied to the screenshot image only, never to the outlines */
+  simulation: SimMode;
   onSelect: (ruleId: string) => void;
 }
 
@@ -17,7 +20,7 @@ interface Props {
  * The full-page screenshot with every failing element outlined in its
  * severity color. Selecting an issue dims the rest and scrolls to it.
  */
-export function ScreenshotView({ page, issues, activeRule, activeNode, hoverRule, onSelect }: Props) {
+export function ScreenshotView({ page, issues, activeRule, activeNode, hoverRule, simulation, onSelect }: Props) {
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const W = page.pageWidth ?? 1280;
@@ -36,7 +39,7 @@ export function ScreenshotView({ page, issues, activeRule, activeNode, hoverRule
   return (
     <div className="shot" ref={scroller}>
       <div className="shot-canvas" style={{ aspectRatio: `${W} / ${H}` }}>
-        <img src={api.screenshotUrl(page.screenshot)} alt={t('shot.alt', { title: page.title })} />
+        <img src={api.screenshotUrl(page.screenshot)} alt={t('shot.alt', { title: page.title })} style={{ filter: cssFilter(simulation) }} />
         {issues.flatMap((issue) =>
           issue.nodes.map((node, i) => {
             if (!node.box) return null;

@@ -10,6 +10,8 @@ import { ScanSkeleton } from '../components/ScanSkeleton';
 import { ScoreExplainer } from '../components/ScoreExplainer';
 import { ScoreRing } from '../components/ScoreRing';
 import { Sparkline } from '../components/Sparkline';
+import { SimulationFilters, ViewAs } from '../components/ViewAs';
+import type { SimMode } from '../simulations';
 import { IMPACTS, type Impact, type ScanDetail } from '../types';
 
 type SourceFilter = 'all' | 'axe' | 'israel';
@@ -36,6 +38,7 @@ export default function ScanPage() {
   const [activeRule, setActiveRule] = useState<string | null>(null);
   const [activeNode, setActiveNode] = useState<number | null>(null);
   const [hoverRule, setHoverRule] = useState<string | null>(null);
+  const [simulation, setSimulation] = useState<SimMode>('normal');
   const [copied, setCopied] = useState(false);
 
   // Poll while the scan runs.
@@ -306,7 +309,17 @@ export default function ScanPage() {
               />
             </section>
             <section className="shot-col" aria-label={t('shot.label')}>
-              <ScreenshotView page={page} issues={issues} activeRule={activeRule} activeNode={activeNode} hoverRule={hoverRule} onSelect={selectRule} />
+              <SimulationFilters />
+              <ViewAs value={simulation} onChange={setSimulation} />
+              <ScreenshotView
+                page={page}
+                issues={issues}
+                activeRule={activeRule}
+                activeNode={activeNode}
+                hoverRule={hoverRule}
+                simulation={simulation}
+                onSelect={selectRule}
+              />
               <p className="small muted shot-note">
                 <a href={page.url} target="_blank" rel="noreferrer" dir="ltr">
                   {page.url}
