@@ -110,6 +110,7 @@ function collectFindings(): RawFinding[] {
     html: el.outerHTML.replace(/\s+/g, ' ').slice(0, 300),
     failureSummary,
     box: boxOf(el),
+    isThirdParty: false,
   });
 
   const findings: RawFinding[] = [];
@@ -126,7 +127,7 @@ function collectFindings(): RawFinding[] {
   if (!hasStatement && pageIsHebrew) {
     findings.push({
       ruleId: 'il-accessibility-statement',
-      nodes: [{ target: 'body', html: '<body>…</body>', failureSummary: 'No link mentioning "הצהרת נגישות" or "accessibility" was found.' }],
+      nodes: [{ target: 'body', html: '<body>…</body>', failureSummary: 'No link mentioning "הצהרת נגישות" or "accessibility" was found.', isThirdParty: false }],
     });
   }
 

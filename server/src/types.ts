@@ -18,6 +18,10 @@ export interface IssueNode {
   failureSummary?: string;
   /** Position on the full-page screenshot, when the element is visible */
   box?: Box;
+  /** True when the element belongs to a widget the site owner does not control (map, chat, cookie banner, embed) */
+  isThirdParty: boolean;
+  /** Name of that widget, e.g. "Mapbox GL" */
+  thirdPartyName?: string;
 }
 
 export interface Issue {

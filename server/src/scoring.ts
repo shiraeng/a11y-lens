@@ -9,18 +9,34 @@ export const IMPACT_WEIGHT: Record<Impact, number> = {
 };
 
 /**
+ * Elements that belong to third-party widgets (maps, chat, cookie banners,
+ * embeds) count for this fraction of an element the site owner controls:
+ * the owner usually cannot fix them.
+ */
+export const THIRD_PARTY_WEIGHT = 0.3;
+
+/** Number of affected elements, with third-party ones discounted. */
+export function effectiveNodeCount(issue: Issue): number {
+  return issue.nodes.reduce((sum, node) => sum + (node.isThirdParty ? THIRD_PARTY_WEIGHT : 1), 0);
+}
+
+/**
  * Scores a page from 0 to 100.
  *
  * Each failing rule costs its severity weight, growing logarithmically with
  * the number of affected elements (50 unlabeled icons are worse than one,
- * but not 50 times worse). The total penalty is mapped through an
- * exponential curve, so the score never goes negative and the first
- * problems hurt the most.
+ * but not 50 times worse). Third-party elements count at THIRD_PARTY_WEIGHT,
+ * so a rule that only affects third-party widgets costs a fraction of the
+ * normal amount. The total penalty is mapped through an exponential curve,
+ * so the score never goes negative and the first problems hurt the most.
  */
 export function scoreIssues(issues: Issue[]): number {
   const penalty = issues.reduce((sum, issue) => {
-    const n = Math.max(1, issue.nodes.length);
-    return sum + IMPACT_WEIGHT[issue.impact] * (1 + Math.log2(n));
+    const n = effectiveNodeCount(issue);
+    if (n <= 0) return sum;
+    // Below one effective element the cost shrinks proportionally; above it grows logarithmically.
+    const scale = n < 1 ? n : 1 + Math.log2(n);
+    return sum + IMPACT_WEIGHT[issue.impact] * scale;
   }, 0);
   return Math.round(100 * Math.exp(-penalty / 60));
 }

@@ -63,7 +63,10 @@ export function IssueList({ issues, activeRule, activeNode, onToggle, onNode }: 
                   {issue.nodes.map((node, i) => (
                     <li key={i} className={activeNode === i ? 'current' : undefined}>
                       <div className="node-top">
-                        <code className="selector">{node.target}</code>
+                        <span className="selector-wrap">
+                          <code className="selector">{node.target}</code>
+                          {node.isThirdParty && <span className="tag-3p">Third-party: {node.thirdPartyName}</span>}
+                        </span>
                         {node.box ? (
                           <button type="button" className="link-btn small" onClick={() => onNode(issue.ruleId, i)} aria-pressed={activeNode === i}>
                             Show on page

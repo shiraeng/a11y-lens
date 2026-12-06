@@ -3,6 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import path from 'node:path';
 import { mkdir } from 'node:fs/promises';
 import { runIsraelChecks } from './israel-checks.js';
+import { detectThirdParty, type DetectItem } from './third-party.js';
 import { FIXES, wcagFromTags } from './fixes.js';
 import { countByImpact, scoreIssues } from './scoring.js';
 import { allowPrivateUrls, isPublicHost } from './url-guard.js';
@@ -53,6 +54,7 @@ export async function newScanContext(): Promise<BrowserContext> {
   return context;
 }
 
+/** Positions of elements on the page. For an element inside an iframe, the iframe's own box is used. */
 async function boxesFor(page: Page, selectors: string[]): Promise<(Box | undefined)[]> {
   return page.evaluate((sels) => {
     return sels.map((sel) => {
@@ -87,12 +89,27 @@ async function runAxe(page: Page): Promise<{ issues: Issue[]; passes: number }> 
       target: String(n.target[n.target.length - 1] ?? ''),
       html: n.html.replace(/\s+/g, ' ').slice(0, 300),
       failureSummary: n.failureSummary,
+      isThirdParty: false,
     })),
   }));
 
   const flat = issues.flatMap((i) => i.nodes);
-  const boxes = await boxesFor(page, flat.map((n) => n.target));
-  flat.forEach((n, i) => (n.box = boxes[i]));
+  // Same order as `flat`. Inside an iframe, axe's target is [iframeSelector, ...innerSelectors].
+  const items: DetectItem[] = results.violations.flatMap((v) =>
+    v.nodes.slice(0, 25).map((n) => ({
+      target: String(n.target[n.target.length - 1] ?? ''),
+      frame: n.target.length > 1 && typeof n.target[0] === 'string' ? n.target[0] : undefined,
+    })),
+  );
+  const [boxes, owners] = await Promise.all([
+    boxesFor(page, items.map((it) => it.frame ?? it.target)),
+    detectThirdParty(page, items),
+  ]);
+  flat.forEach((n, i) => {
+    n.box = boxes[i];
+    n.isThirdParty = owners[i] !== null;
+    n.thirdPartyName = owners[i] ?? undefined;
+  });
   return { issues, passes: results.passes.length };
 }
 

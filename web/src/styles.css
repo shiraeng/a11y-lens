@@ -838,6 +838,38 @@ main:focus {
 .nodes p {
   margin: 0;
 }
+.selector-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.tag-3p {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px dashed var(--ink-2);
+  white-space: nowrap;
+}
+.how-score {
+  margin-top: 12px;
+  max-width: 52ch;
+  font-size: 0.92rem;
+  color: var(--ink-2);
+}
+.how-score summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+  width: fit-content;
+}
+.how-score p {
+  margin: 8px 0 0;
+}
 
 .shot-col {
   position: sticky;

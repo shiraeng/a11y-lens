@@ -71,6 +71,12 @@ const SELECT_SUMMARY = `
   SELECT s.*, (SELECT COUNT(*) FROM pages p WHERE p.scan_id = s.id) AS page_count
   FROM scans s`;
 
+/** Scans saved before third-party detection existed have no flag on their nodes. */
+function withDefaults(page: PageResult): PageResult {
+  for (const issue of page.issues) for (const node of issue.nodes) node.isThirdParty ??= false;
+  return page;
+}
+
 export const scans = {
   create(id: string, url: string, mode: ScanMode, maxPages: number): void {
     db.prepare(
@@ -110,7 +116,7 @@ export const scans = {
     const row = db.prepare(`${SELECT_SUMMARY} WHERE s.id = ?`).get(id) as ScanRow | undefined;
     if (!row) return undefined;
     const pages = (db.prepare('SELECT result_json FROM pages WHERE scan_id = ? ORDER BY position').all(id) as { result_json: string }[]).map(
-      (r) => JSON.parse(r.result_json) as PageResult,
+      (r) => withDefaults(JSON.parse(r.result_json) as PageResult),
     );
     return { ...toSummary(row), maxPages: row.max_pages, pages };
   },

@@ -4,6 +4,7 @@ import { api, hostOf, scoreTone, timeAgo } from '../api';
 import { IssueList } from '../components/IssueList';
 import { ScreenshotView } from '../components/ScreenshotView';
 import { IMPACT_LABEL } from '../components/Severity';
+import { ScoreExplainer } from '../components/ScoreExplainer';
 import { Sparkline } from '../components/Sparkline';
 import { IMPACTS, type Impact, type ScanDetail } from '../types';
 
@@ -22,6 +23,7 @@ export default function ScanPage() {
   const [pageIndex, setPageIndex] = useState(0);
   const [severities, setSeverities] = useState<Set<Impact>>(new Set(IMPACTS));
   const [source, setSource] = useState<SourceFilter>('all');
+  const [hideThirdParty, setHideThirdParty] = useState(false);
   const [activeRule, setActiveRule] = useState<string | null>(null);
   const [activeNode, setActiveNode] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
@@ -53,9 +55,15 @@ export default function ScanPage() {
   }, [id]);
 
   const page = scan?.pages[pageIndex];
+  const thirdPartyCount = useMemo(() => (page?.issues ?? []).reduce((n, i) => n + i.nodes.filter((x) => x.isThirdParty).length, 0), [page]);
   const issues = useMemo(
-    () => (page?.issues ?? []).filter((i) => severities.has(i.impact) && (source === 'all' || i.source === source)),
-    [page, severities, source],
+    () =>
+      (page?.issues ?? [])
+        .filter((i) => severities.has(i.impact) && (source === 'all' || i.source === source))
+        // Hiding third-party removes those elements from each issue, and issues left with no elements disappear.
+        .map((i) => (hideThirdParty ? { ...i, nodes: i.nodes.filter((n) => !n.isThirdParty) } : i))
+        .filter((i) => i.nodes.length > 0),
+    [page, severities, source, hideThirdParty],
   );
 
   if (error) {
@@ -149,6 +157,7 @@ export default function ScanPage() {
             <div className="meter" aria-hidden="true">
               <div className={`tone-bg-${scoreTone(score)}`} style={{ width: `${score}%` }} />
             </div>
+            <ScoreExplainer />
           </div>
         </div>
 
@@ -243,6 +252,11 @@ export default function ScanPage() {
                       {label}
                     </button>
                   ))}
+                  {(thirdPartyCount > 0 || hideThirdParty) && (
+                    <button type="button" className="filter" aria-pressed={hideThirdParty} onClick={() => setHideThirdParty((v) => !v)}>
+                      Hide third-party <span>{thirdPartyCount}</span>
+                    </button>
+                  )}
                 </div>
               </div>
               <IssueList
