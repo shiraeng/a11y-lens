@@ -1,0 +1,41 @@
+name: 'A11y Lens accessibility check'
+description: 'Scan a URL for WCAG 2.2 AA and Hebrew/RTL accessibility problems and fail the build when the score drops.'
+branding:
+  icon: 'eye'
+  color: 'yellow'
+inputs:
+  url:
+    description: 'Address to scan, e.g. a preview deployment URL'
+    required: true
+  site:
+    description: 'Crawl the whole site instead of a single page'
+    default: 'false'
+  max-pages:
+    description: 'Maximum pages to crawl when site is true'
+    default: '10'
+  threshold:
+    description: 'Fail when the score is below this number (0-100)'
+    default: '80'
+  fail-on:
+    description: 'Fail when any issue at or above this severity is found (critical, serious, moderate, minor). Empty to disable.'
+    default: 'critical'
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Install A11y Lens
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --workspace server --include-workspace-root
+        cd server && npx playwright install --with-deps chromium
+    - name: Scan
+      shell: bash
+      working-directory: ${{ github.action_path }}/server
+      run: |
+        ARGS="${{ inputs.url }} --threshold ${{ inputs.threshold }} --json $GITHUB_WORKSPACE/a11y-report.json"
+        if [ "${{ inputs.site }}" = "true" ]; then ARGS="$ARGS --site --max-pages ${{ inputs.max-pages }}"; fi
+        if [ -n "${{ inputs.fail-on }}" ]; then ARGS="$ARGS --fail-on ${{ inputs.fail-on }}"; fi
+        npx tsx src/cli.ts $ARGS
