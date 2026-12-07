@@ -207,6 +207,10 @@ Automated tools find roughly a third of accessibility problems. A11y Lens cannot
 *meaningful*, whether focus order makes sense, or how a screen reader actually announces a custom widget. Always
 test with a keyboard and a screen reader as well. Pages behind a login are not supported yet.
 
+## Credits
+
+The product photos on the demo site (`server/demo`) come from Unsplash and Pexels and are free to use: Chloe Bolton, OMK, cottonbro, thatguycraig000, cemnisan, S Bat Trang and Ivan S. Replace them with your own if you reuse the demo.
+
 ## Roadmap
 
 - AI-suggested alt text and code fixes (optional, using a free-tier model API)

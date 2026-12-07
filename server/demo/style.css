@@ -18,7 +18,7 @@ header nav a:hover { color: var(--clay); }
 .hero h4 { margin: 0 0 14px; font-size: 18px; font-weight: 600; color: var(--green); }
 .hero p { max-width: 44ch; font-size: 18px; color: var(--muted); margin: 0 0 28px; }
 .btn { display: inline-block; background: var(--ink); color: #fff; padding: 14px 28px; border-radius: 999px; text-decoration: none; font-weight: 600; }
-.hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero img { width: 100%; height: 100%; min-height: 360px; object-fit: cover; display: block; }
 .section { padding: 72px 56px; }
 .section h2 { font-size: 34px; letter-spacing: -.02em; margin: 0 0 8px; }
 .section .sub { color: var(--muted); margin: 0 0 36px; }
@@ -57,7 +57,7 @@ input, textarea { padding: 13px 16px; border: 1px solid #b8b5ac; border-radius: 
 .send { background: var(--green); color: #fff; padding: 14px; text-align: center; border-radius: 999px; font-weight: 600; cursor: pointer; }
 .page { max-width: 900px; margin: 0 auto; padding: 56px 24px; }
 .justify { text-align: justify; font-size: 18px; max-width: 64ch; }
-.about-img { width: 100%; max-width: 420px; border-radius: 16px; display: block; margin-top: 16px; }
+.about-img { width: 100%; max-width: 760px; height: auto; border-radius: 16px; display: block; margin-top: 16px; }
 @media (max-width: 860px) {
   header { padding: 14px 18px; flex-wrap: wrap; }
   header nav { gap: 18px; order: 3; width: 100%; }
