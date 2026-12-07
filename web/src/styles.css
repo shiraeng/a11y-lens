@@ -994,7 +994,7 @@ main:focus {
   position: absolute;
   padding: 0;
   border: 2px solid var(--c);
-  background: color-mix(in srgb, var(--c) 12%, transparent);
+  background: color-mix(in srgb, var(--c) 8%, transparent);
   border-radius: 2px;
   cursor: pointer;
   transition: opacity 0.15s, background 0.15s, box-shadow 0.15s;
@@ -1010,6 +1010,18 @@ main:focus {
 }
 .b-minor {
   --c: #3b5bdb;
+}
+.box.wide {
+  background: none;
+  border-style: dashed;
+  border-width: 2px;
+  pointer-events: none;
+  z-index: 0;
+}
+.box.wide.on,
+.box.wide.hl {
+  background: none;
+  box-shadow: none;
 }
 .box.dim {
   opacity: 0.15;

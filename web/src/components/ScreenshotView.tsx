@@ -47,13 +47,15 @@ export function ScreenshotView({ page, issues, activeRule, activeNode, hoverRule
             const focus = on && activeNode === i;
             const dim = activeRule !== null && !on;
             const hl = hoverRule === issue.ruleId;
+            // A box around the whole page (such as the page language) would tint the entire screenshot.
+            const wide = node.box.width / W > 0.9 && node.box.height / H > 0.6;
             return (
               // Mouse shortcut only: the issue list is the accessible way to reach the same thing.
               <div
                 key={`${issue.ruleId}-${i}`}
                 aria-hidden="true"
                 title={issue.title}
-                className={`box b-${issue.impact}${on ? ' on' : ''}${focus ? ' focus' : ''}${dim ? ' dim' : ''}${hl ? ' hl' : ''}`}
+                className={`box b-${issue.impact}${on ? ' on' : ''}${focus ? ' focus' : ''}${dim ? ' dim' : ''}${hl ? ' hl' : ''}${wide ? ' wide' : ''}`}
                 style={{
                   left: `${(node.box.x / W) * 100}%`,
                   top: `${(node.box.y / H) * 100}%`,
