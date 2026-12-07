@@ -1,6 +1,8 @@
+import { createRequire } from 'node:module';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { runIsraelChecks } from './israel-checks.js';
 import { detectThirdParty, type DetectItem } from './third-party.js';
@@ -71,9 +73,48 @@ async function boxesFor(page: Page, selectors: string[]): Promise<(Box | undefin
   }, selectors);
 }
 
+// axe-core ships a community Hebrew translation of its failure messages.
+const requireCjs = createRequire(import.meta.url);
+const AXE_HE_SOURCE = `${readFileSync(requireCjs.resolve('axe-core/axe.min.js'), 'utf8')}\n;axe.configure({ locale: ${JSON.stringify(requireCjs('axe-core/locales/he.json'))} });`;
+type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
+
+/**
+ * Runs the failing rules a second time with axe's Hebrew locale and keeps the
+ * Hebrew failure messages next to the English ones. Costs little, because only
+ * the rules that already failed are re-run. A failure here never fails the scan.
+ */
+/**
+ * Builds the failure message from the individual Hebrew check messages. The
+ * ready-made Hebrew template in axe-core runs the messages together without
+ * line breaks, so the layout of the English message is rebuilt here.
+ */
+export function hebrewSummary(node: { all: { message: string }[]; none: { message: string }[]; any: { message: string }[] }): string {
+  const block = (title: string, checks: { message: string }[]) =>
+    checks.length ? `${title}\n${checks.map((c) => `  ${c.message}`).join('\n')}` : '';
+  return [block('תקנו את כל הבאים:', [...node.all, ...node.none]), block('תקנו את אחד מהבאים:', node.any)].filter(Boolean).join('\n');
+}
+
+async function addHebrewSummaries(page: AxePage, issues: Issue[]): Promise<void> {
+  if (issues.length === 0) return;
+  try {
+    const he = await new AxeBuilder({ page, axeSource: AXE_HE_SOURCE }).withRules(issues.map((i) => i.ruleId)).analyze();
+    const byKey = new Map<string, string>();
+    for (const v of he.violations) {
+      for (const n of v.nodes) {
+        const text = hebrewSummary(n);
+        if (text) byKey.set(`${v.id}|${String(n.target[n.target.length - 1] ?? '')}`, text);
+      }
+    }
+    for (const issue of issues) {
+      for (const node of issue.nodes) node.failureSummaryHe = byKey.get(`${issue.ruleId}|${node.target}`);
+    }
+  } catch {
+    /* keep the English texts */
+  }
+}
+
 async function runAxe(page: Page): Promise<{ issues: Issue[]; passes: number }> {
   // @axe-core/playwright is typed against its own playwright-core copy; the runtime objects are identical.
-  type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
   const results = await new AxeBuilder({ page: page as unknown as AxePage }).withTags(WCAG_TAGS).analyze();
   const issues: Issue[] = results.violations.map((v) => ({
     ruleId: v.id,
@@ -92,6 +133,8 @@ async function runAxe(page: Page): Promise<{ issues: Issue[]; passes: number }> 
       isThirdParty: false,
     })),
   }));
+
+  await addHebrewSummaries(page as unknown as AxePage, issues);
 
   const flat = issues.flatMap((i) => i.nodes);
   // Same order as `flat`. Inside an iframe, axe's target is [iframeSelector, ...innerSelectors].

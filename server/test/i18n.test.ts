@@ -113,6 +113,14 @@ describe('localizeIssue', () => {
     expect(out.nodes[0].html).toBe('<img src="a.svg">');
   });
 
+  it('shows the Hebrew failure message when the scan recorded one, and keeps English otherwise', () => {
+    const withHe = issue({ nodes: [{ target: 'img', html: '<img>', failureSummary: 'Fix any of the following', failureSummaryHe: 'תקנו את אחד מהבאים', isThirdParty: false }] });
+    expect(localizeIssue(withHe, 'he').nodes[0].failureSummary).toBe('תקנו את אחד מהבאים');
+    expect(localizeIssue(withHe, 'en').nodes[0].failureSummary).toBe('Fix any of the following');
+    const legacy = issue({ nodes: [{ target: 'img', html: '<img>', failureSummary: 'Fix any of the following', isThirdParty: false }] });
+    expect(localizeIssue(legacy, 'he').nodes[0].failureSummary).toBe('Fix any of the following');
+  });
+
   it('keeps the English texts of an axe rule that has no Hebrew translation', () => {
     const out = localizeIssue(issue({ ruleId: 'made-up-rule', title: 'Original title', description: 'Original description', fix: undefined }), 'he');
     expect(out.title).toBe('Original title');

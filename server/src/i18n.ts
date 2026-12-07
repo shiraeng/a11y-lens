@@ -48,8 +48,7 @@ export function resolveLang(queryLang: unknown, acceptLanguage?: string): Lang {
 
 /**
  * Translates the texts around a problem: its title, description and fix.
- * Anything that comes from the scanned page (selectors, HTML) and axe's
- * per-element failure messages are left exactly as they are.
+ * Anything that comes from the scanned page (selectors, HTML) is left exactly as it is.
  */
 export function localizeIssue(issue: Issue, lang: Lang): Issue {
   if (lang === 'en') return issue;
@@ -60,6 +59,8 @@ export function localizeIssue(issue: Issue, lang: Lang): Issue {
     title: title ?? issue.title,
     description: he?.description ?? issue.description,
     fix: fixFor(issue.ruleId, lang, issue.fix),
+    // axe's own failure messages come in Hebrew too, when the scan recorded them.
+    nodes: issue.nodes.map((n) => (n.failureSummaryHe ? { ...n, failureSummary: n.failureSummaryHe } : n)),
   };
 }
 

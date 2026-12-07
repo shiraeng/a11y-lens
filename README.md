@@ -8,7 +8,7 @@ A full-stack accessibility scanner that opens any site in a real browser, checks
 adds checks for Hebrew, right-to-left layout and Israeli accessibility regulations, and shows every problem
 outlined on a screenshot of the page – with a concrete fix for each one.
 
-[![CI](https://github.com/YOUR-USERNAME/a11y-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-USERNAME/a11y-lens/actions/workflows/ci.yml)
+[![CI](https://github.com/shiraeng/a11y-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/shiraeng/a11y-lens/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![React 19](https://img.shields.io/badge/React-19-61dafb)
 ![Playwright](https://img.shields.io/badge/Playwright-1.63-2EAD33)
@@ -53,6 +53,7 @@ A11y Lens covers those, and turns raw rule output into something a developer can
 - **Visual polish:** an animated score ring, a scan skeleton, and a smooth issue accordion, all respecting reduced motion.
 - **View as:** color-blindness and blur simulation on the screenshot.
 - **Export** results as JSON or CSV.
+- **Hebrew failure messages:** axe's per-element explanations are shown in Hebrew too.
 - A new demo site (a ceramics studio) with planted problems.
 
 ## Screenshots
@@ -158,7 +159,7 @@ npm run scan -- https://example.com --site --max-pages 10 --threshold 80 --fail-
 Or as a GitHub Action in any repository, for example against a preview deployment:
 
 ```yaml
-- uses: YOUR-USERNAME/a11y-lens@main
+- uses: shiraeng/a11y-lens@main
   with:
     url: https://preview.example.com
     threshold: 85

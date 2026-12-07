@@ -18,6 +18,8 @@ export interface IssueNode {
   html: string;
   /** Human-readable reason the element failed */
   failureSummary?: string;
+  /** The same reason in Hebrew, when it was produced at scan time */
+  failureSummaryHe?: string;
   /** Position on the full-page screenshot, when the element is visible */
   box?: Box;
   /** True when the element belongs to a widget the site owner does not control (map, chat, cookie banner, embed) */

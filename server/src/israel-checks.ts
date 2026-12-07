@@ -134,10 +134,11 @@ function collectFindings(): RawFinding[] {
     return { x: r.left + window.scrollX, y: r.top + window.scrollY, width: r.width, height: r.height };
   };
 
-  const nodeFor = (el: Element, failureSummary: string) => ({
+  const nodeFor = (el: Element, failureSummary: string, failureSummaryHe: string) => ({
     target: selectorFor(el),
     html: el.outerHTML.replace(/\s+/g, ' ').slice(0, 300),
     failureSummary,
+    failureSummaryHe,
     box: boxOf(el),
     isThirdParty: false,
   });
@@ -156,7 +157,7 @@ function collectFindings(): RawFinding[] {
   if (!hasStatement && pageIsHebrew) {
     findings.push({
       ruleId: 'il-accessibility-statement',
-      nodes: [{ target: 'body', html: '<body>…</body>', failureSummary: 'No link mentioning "הצהרת נגישות" or "accessibility" was found.', isThirdParty: false }],
+      nodes: [{ target: 'body', html: '<body>…</body>', failureSummary: 'No link mentioning "הצהרת נגישות" or "accessibility" was found.', failureSummaryHe: 'לא נמצא קישור שמזכיר "הצהרת נגישות" או "accessibility".', isThirdParty: false }],
     });
   }
 
@@ -167,7 +168,11 @@ function collectFindings(): RawFinding[] {
   if (lang && !lang.startsWith('he') && !lang.startsWith('iw')) {
     findings.push({
       ruleId: 'il-html-lang-hebrew',
-      nodes: [nodeFor(html, `lang="${lang}" but ${Math.round(hebrewRatio(bodyText) * 100)}% of the letters on the page are Hebrew.`)],
+      nodes: [nodeFor(
+          html,
+          `lang="${lang}" but ${Math.round(hebrewRatio(bodyText) * 100)}% of the letters on the page are Hebrew.`,
+          `lang="${lang}", אבל ${Math.round(hebrewRatio(bodyText) * 100)}% מהאותיות בדף הן בעברית.`,
+        )],
     });
   }
 
@@ -175,7 +180,7 @@ function collectFindings(): RawFinding[] {
   if (bodyDir !== 'rtl') {
     findings.push({
       ruleId: 'il-rtl-direction',
-      nodes: [{ ...nodeFor(html, 'The document direction is ltr.'), box: undefined }],
+      nodes: [{ ...nodeFor(html, 'The document direction is ltr.', 'כיוון המסמך הוא ltr.'), box: undefined }],
     });
   } else {
     // Only look for individual LTR islands when the page itself is RTL;
@@ -186,7 +191,7 @@ function collectFindings(): RawFinding[] {
       const text = (el as HTMLElement).innerText?.trim() ?? '';
       if (text.length < 8 || hebrewRatio(text) < 0.6) continue;
       if (getComputedStyle(el).direction === 'ltr') {
-        ltrBlocks.push(nodeFor(el, 'Hebrew text with computed direction: ltr.'));
+        ltrBlocks.push(nodeFor(el, 'Hebrew text with computed direction: ltr.', 'טקסט בעברית עם כיוון ltr.'));
         if (ltrBlocks.length >= MAX_NODES) break;
       }
     }
@@ -202,7 +207,7 @@ function collectFindings(): RawFinding[] {
       .trim();
     if (own.length < 80 || hebrewRatio(own) < 0.6) continue;
     if (getComputedStyle(el).textAlign === 'justify') {
-      justified.push(nodeFor(el, 'Hebrew paragraph with text-align: justify.'));
+      justified.push(nodeFor(el, 'Hebrew paragraph with text-align: justify.', 'פסקה בעברית עם text-align: justify.'));
       if (justified.length >= MAX_NODES) break;
     }
   }
